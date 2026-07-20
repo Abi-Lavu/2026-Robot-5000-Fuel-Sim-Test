@@ -34,10 +34,12 @@ import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.ParallelDeadlineGroup;
+import edu.wpi.first.wpilibj2.command.SequentialCommandGroup;
 import frc.robot.commands.DriveCommands;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.Hood.Hood;
 import frc.robot.subsystems.Intake.Intake;
+import frc.robot.subsystems.Turret.Turrent;
 import frc.robot.subsystems.Shooter.Shooter;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.drive.GyroIO;
@@ -86,6 +88,7 @@ Transform3d robotToRightCam = new Transform3d(
     private final Shooter shooter = new Shooter();
     private final Hood hood = new Hood();
     private final Intake intake = new Intake();
+    private final Turret turret = new turret();
     
     
 
@@ -211,8 +214,9 @@ joystick.rightTrigger(0.2).whileTrue(
             joystick.a().onTrue(Commands.runOnce(() -> driveSub.zeroGyro()));
 
     
-    
+    //joystick.b().whileTrue(new SequentialCommandGroup(turretmove(), preshoot().withTimeout(0.7), SHOOT));
   }
+
 
   public Command getAutonomousCommand() {
          return autoChooser.get();
