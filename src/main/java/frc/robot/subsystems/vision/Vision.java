@@ -63,6 +63,15 @@ public class Vision extends SubsystemBase {
         return inputs[cameraIndex].latestTargetObservation.tx();
     }
 
+    /**
+     * Returns whether the selected camera currently sees a target.
+     *
+     * @param cameraIndex The index of the camera to use.
+     */
+    public boolean hasTarget(int cameraIndex) {
+        return inputs[cameraIndex].hasTarget;
+    }
+
     @Override
     public void periodic() {
         for (int i = 0; i < io.length; i++) {

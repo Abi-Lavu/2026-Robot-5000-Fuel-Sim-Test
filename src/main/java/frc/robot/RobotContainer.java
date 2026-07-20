@@ -39,7 +39,7 @@ import frc.robot.commands.DriveCommands;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.Hood.Hood;
 import frc.robot.subsystems.Intake.Intake;
-import frc.robot.subsystems.Turret.Turrent;
+import frc.robot.subsystems.Turret.Turret;
 import frc.robot.subsystems.Shooter.Shooter;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.drive.GyroIO;
@@ -88,7 +88,7 @@ Transform3d robotToRightCam = new Transform3d(
     private final Shooter shooter = new Shooter();
     private final Hood hood = new Hood();
     private final Intake intake = new Intake();
-    private final Turret turret = new turret();
+    private final Turret turret;
     
     
 
@@ -166,6 +166,7 @@ Transform3d robotToRightCam = new Transform3d(
                 break;
         }
 
+    turret = new Turret(visionpose);
         
 
     configureBindings();
@@ -212,6 +213,10 @@ joystick.rightTrigger(0.2).whileTrue(
             joystick.x().whileTrue(Commands.runOnce(()-> driveSub.setPose(new Pose2d(driveSub.getPose().getX(),driveSub.getPose().getY(),new Rotation2d())))); 
      
             joystick.a().onTrue(Commands.runOnce(() -> driveSub.zeroGyro()));
+
+            joystick.b()
+                    .whileTrue(Commands.run(turret::trackVisionTarget, turret))
+                    .whileFalse(Commands.runOnce(turret::idle, turret));
 
     
     //joystick.b().whileTrue(new SequentialCommandGroup(turretmove(), preshoot().withTimeout(0.7), SHOOT));

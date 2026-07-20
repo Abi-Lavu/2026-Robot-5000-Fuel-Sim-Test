@@ -49,7 +49,8 @@ public class VisionIOPhotonVision implements VisionIO {
         List<PoseObservation> poseObservations = new LinkedList<>();
         for (var result : camera.getAllUnreadResults()) {
             // Update latest target observation
-            if (result.hasTargets()) {
+            inputs.hasTarget = result.hasTargets();
+            if (inputs.hasTarget) {
                 inputs.latestTargetObservation = new TargetObservation(
                         Rotation2d.fromDegrees(result.getBestTarget().getYaw()),
                         Rotation2d.fromDegrees(result.getBestTarget().getPitch()));
