@@ -1,6 +1,3 @@
-// Copyright (c) FIRST and other WPILib contributors.
-// Open Source Software; you can modify and/or share it under the terms of
-// the WPILib BSD license file in the root directory of this project.
 
 package frc.robot;
 
@@ -11,8 +8,6 @@ import static edu.wpi.first.units.Units.MetersPerSecond;
 import static edu.wpi.first.units.Units.RadiansPerSecond;
 import static edu.wpi.first.units.Units.RotationsPerSecond;
 
-// NOTE: maple-sim is still used for the DRIVETRAIN simulation (SwerveDriveSimulation /
-// ModuleIOTalonFXSim). Only its game-piece simulation was replaced by FuelSim.
 import org.ironmaple.simulation.SimulatedArena;
 import org.ironmaple.simulation.drivesims.SwerveDriveSimulation;
 import org.ironmaple.simulation.seasonspecific.evergreen.ArenaEvergreen;
@@ -50,9 +45,7 @@ import frc.robot.util.FuelSim;
 import frc.robot.util.HubShotSolver;
 import frc.robot.subsystems.Hood.Hood;
 import frc.robot.subsystems.Intake.Intake;
-// TODO(turret): Turret subsystem is unfinished and does not compile. Disabled so the
-// project builds; source parked unchanged at subsystems/Turret.java.disabled.
-// import frc.robot.subsystems.Turret.Turret;
+
 import frc.robot.subsystems.Shooter.Shooter;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.drive.GyroIO;
@@ -85,7 +78,7 @@ private final LoggedDashboardChooser<Command> autoChooser;
 
 
 
-// robotToCam: translation (x forward, y left, z up) and rotation (roll, pitch, yaw)
+
 Transform3d robotToLeftCam  = new Transform3d(
     new Translation3d(Units.inchesToMeters(2), Units.inchesToMeters(0.003), Units.inchesToMeters(17)),
     new Rotation3d(0.0, Math.toRadians(-15), Math.toRadians(180))
@@ -101,62 +94,40 @@ Transform3d robotToRightCam = new Transform3d(
     private final Shooter shooter = new Shooter();
     private final Hood hood = new Hood();
     private final Intake intake = new Intake();
-    // TODO(turret): re-enable once Turret compiles
-    // private final Turret turret;
+   
 
-    /** Fuel physics simulation. Sim-only; see configureFuelSim(). */
+   
     public final FuelSim fuelSim = new FuelSim();
 
-    // Bumper-to-bumper dimensions used for fuel/robot collision. The modules sit at +/-11 in,
-    // giving a 22 in wheelbase; 32 in is a typical frame + bumpers around that. Confirm against
-    // the real robot.
+  
     private static final Distance ROBOT_WIDTH = Inches.of(32);
     private static final Distance ROBOT_LENGTH = Inches.of(32);
     private static final Distance BUMPER_HEIGHT = Inches.of(8);
 
-    /**
-     * When true the robot drives through fuel instead of shoving it aside.
-     *
-     * <p>FuelSim skips robot collision for any fuel above the registered bumper height, so
-     * registering zero disables it entirely. Left off so the bumpers shove fuel around realistically;
-     * set true if scattering a pile before the intake reaches it gets in the way of testing.
-     */
+
     private static final boolean DRIVE_THROUGH_FUEL = false;
 
-    /**
-     * When true the robot drives through the field's ramps, trenches and other structures.
-     *
-     * <p>Those obstacles come from maple-sim, not FuelSim: the default 2026 arena registers rigid
-     * bodies for them and the drivetrain physics collides with them. Swapping in ArenaEvergreen
-     * gives a bare field with only the perimeter walls, so the robot can go anywhere inside the
-     * field boundary. Set false for the real 2026 field layout.
-     */
+   
     private static final boolean DRIVE_THROUGH_FIELD_OBSTACLES = true;
 
-    // Fuel must spawn above the bumpers or it collides with our own robot immediately.
+    
     private static final Distance LAUNCH_HEIGHT = Inches.of(24);
 
-    // Self-contained test shot, independent of the Shooter/Hood subsystems. The hub opening sits
-    // 1.83 m up, so a shot needs real loft; the hood's current 3 degree binding is nearly flat and
-    // cannot reach it at any speed.
+   
     private static final LinearVelocity TEST_LAUNCH_VELOCITY = MetersPerSecond.of(12);
     private static final Angle TEST_HOOD_ANGLE = Degrees.of(55);
 
-    // Auto-aim. How far above the funnel rim the solved arc passes. Higher means a steeper shot
-    // that crosses FuelSim's 1.83 m entry plane closer to the hub centre, so raise this if shots
-    // are drifting outside the 0.56 m entry radius. Swept 1-10 m: 0.15 leaves ~0.14 m of margin,
-    // 0.30 leaves ~0.21 m.
+    
     private static final double SHOT_CLEARANCE_ABOVE_FUNNEL_M = 0.30;
     private static final int SHOT_SOLVER_ITERATIONS = 3;
 
-    // Resolution of the predicted flight path drawn in AdvantageScope.
+   
     private static final int TRAJECTORY_SAMPLES = 60;
     private static final double TRAJECTORY_STEP_SECONDS = 0.04;
 
-    /** How much fuel the robot can hold. Intaking stops here; launching requires at least one. */
+    
     private static final int FUEL_CAPACITY = 5;
 
-    /** Fuel currently carried. Incremented by the intake callback, decremented on launch. */
     private int fuelStored = 0;
     
     
@@ -182,7 +153,6 @@ Transform3d robotToRightCam = new Transform3d(
 
     switch (Constants.currentMode) {
             case REAL:
-                // Real robot, instantiate hardware IO implementations
                 driveSub = new Drive(
                         new GyroIOPigeon2(),
                         new ModuleIOTalonFXReal(TunerConstants.FrontLeft),
@@ -197,11 +167,9 @@ Transform3d robotToRightCam = new Transform3d(
 
                 break;
             case SIM:
-                // Sim robot, instantiate physics sim IO implementations
-
-                // Must happen before the first getInstance() call, which creates the default arena.
+    
                 if (DRIVE_THROUGH_FIELD_OBSTACLES) {
-                    // true keeps the perimeter walls, so the robot still can't leave the field.
+                    
                     SimulatedArena.overrideInstance(new ArenaEvergreen(true));
                 }
 
@@ -218,19 +186,13 @@ Transform3d robotToRightCam = new Transform3d(
                         new ModuleIOTalonFXSim(
                                 TunerConstants.BackRight, driveSimulation.getModules()[3]),
                         driveSimulation::setSimulationWorldPose);
-                // TODO(vision-sim): the two simulated PhotonVision cameras cost ~0.12s per loop
-                // (6x the 0.02s budget), which made the whole sim stutter. Stubbed out to free up
-                // loop time for the fuel simulation. Restore by swapping these back in:
-                //     new VisionIOPhotonVisionSim(
-                //             "camera0Name", robotToLeftCam, driveSimulation::getSimulatedDriveTrainPose),
-                //     new VisionIOPhotonVisionSim(
-                //             "camera1Name", robotToLeftCam, driveSimulation::getSimulatedDriveTrainPose)
+                
                 visionpose = new Vision(driveSub, new VisionIO() {}, new VisionIO() {});
 
                 break;
 
             default:
-                // Replayed robot, disable IO implementations
+                
                 driveSub = new Drive(
                         new GyroIO() {},
                         new ModuleIO() {},
@@ -243,8 +205,7 @@ Transform3d robotToRightCam = new Transform3d(
                 break;
         }
 
-    // TODO(turret): re-enable once Turret compiles
-    // turret = new Turret(visionpose);
+    
 
     configureFuelSim();
         
@@ -252,7 +213,7 @@ Transform3d robotToRightCam = new Transform3d(
     configureBindings();
     
     if( RobotBase.isSimulation()) {
-      // In simulation, reset pose to origin on start
+      
       driveSub.setPose(new Pose2d(3,3,new Rotation2d()));
     }
 
@@ -294,22 +255,13 @@ joystick.rightTrigger(0.2).whileTrue(
      
             joystick.a().onTrue(Commands.runOnce(() -> driveSub.zeroGyro()));
 
-            // TODO(turret): re-enable once Turret compiles
-            // joystick.b()
-            //         .whileTrue(Commands.run(turret::trackVisionTarget, turret))
-            //         .whileFalse(Commands.runOnce(turret::idle, turret));
+           // b and y button controls r broken; they dont shoot fuel properly. Use right bumper for auto-aim/shoot
+            //joystick.b().onTrue(Commands.runOnce(this::launchTestFuel).ignoringDisable(true));
 
-            // B: fixed test shot (12 m/s at 55 degrees). Independent of Shooter/Hood, so it works
-            // regardless of how those are tuned. Use this to verify the fuel simulation itself.
-            joystick.b().onTrue(Commands.runOnce(this::launchTestFuel).ignoringDisable(true));
+            
+            //joystick.y().onTrue(Commands.runOnce(this::launchFuel).ignoringDisable(true));
 
-            // Y: live shot using the actual shooter velocity and hood angle. Hold the right trigger
-            // first to spin up. Currently the hood binding commands 3 degrees, which is nearly
-            // horizontal and will not reach the hub.
-            joystick.y().onTrue(Commands.runOnce(this::launchFuel).ignoringDisable(true));
-
-            // Right bumper: auto-aimed shot at our hub, solved from the current pose. Should score
-            // from anywhere it returns a solution. Solution is logged under FuelSim/Shot/*.
+            
             joystick.rightBumper().onTrue(Commands.runOnce(this::aimAndLaunch).ignoringDisable(true));
 
     
@@ -328,26 +280,17 @@ joystick.rightTrigger(0.2).whileTrue(
     driveSub.setPose(new Pose2d(3, 3, new Rotation2d()));
   }
 
-  /**
-   * Wires up the fuel simulation. Replaces the previous maple-sim game-piece setup
-   * (RebuiltFuelOnField), which was defined but never actually called.
-   *
-   * <p>Fuel positions are published to NetworkTables at "/Fuel Simulation/Fuels" as an array of
-   * Translation3d structs. Add that topic to a 3D Field tab in AdvantageScope as a game piece.
-   */
+
   private void configureFuelSim() {
     if (!RobotBase.isSimulation()) {
       return;
     }
 
-    // Hub scores are static and survive a sim restart within one JVM session.
+   
     FuelSim.Hub.BLUE_HUB.resetScore();
     FuelSim.Hub.RED_HUB.resetScore();
 
-    // FuelSim defaults to publishing at 10 Hz, which is fine for fuel sitting on the floor but far
-    // too coarse for a shot: a ball at 12 m/s covers 1.2 m between frames, so a launch renders as a
-    // few disconnected jumps and looks like the ball vanished. 50 Hz matches the robot loop and
-    // makes flight paths readable in AdvantageScope.
+    
     fuelSim.setLoggingFrequency(50);
 
     fuelSim.registerRobot(
@@ -357,8 +300,7 @@ joystick.rightTrigger(0.2).whileTrue(
         driveSub::getPose,
         driveSub::getFieldSpeeds);
 
-    // Robot-relative bounding box across the front of the frame, active while the intake is
-    // deployed and we have room. Fuel entering this box is removed from the field and counted.
+    
     fuelSim.registerIntake(
         ROBOT_LENGTH.div(2).minus(Inches.of(7)),
         ROBOT_LENGTH.div(2),
@@ -369,6 +311,8 @@ joystick.rightTrigger(0.2).whileTrue(
 
     fuelSim.spawnStartingFuel();
     fuelSim.start();
+
+    Logger.recordOutput("FuelSim/FuelStored", fuelStored);
 
     SmartDashboard.putData(
         Commands.runOnce(() -> {
@@ -383,24 +327,13 @@ joystick.rightTrigger(0.2).whileTrue(
             .ignoringDisable(true));
   }
 
-  /**
-   * Launches one fuel using the current shooter and hood state.
-   *
-   * <p>Turret yaw is hardcoded to 0 (straight ahead) because the Turret subsystem is disabled; see
-   * the TODO(turret) notes above.
-   */
-  /** Called by FuelSim whenever the intake swallows a fuel. */
+  
   private void onFuelIntaked() {
     fuelStored++;
     Logger.recordOutput("FuelSim/FuelStored", fuelStored);
   }
 
-  /**
-   * Consumes one stored fuel, returning false if the robot is empty.
-   *
-   * <p>FuelSim has no magazine of its own -- launchFuel will happily conjure fuel out of nothing --
-   * so the robot code has to track ammo. This is what stops you shooting without intaking first.
-   */
+  
   private boolean consumeFuel() {
     if (fuelStored <= 0) {
       Logger.recordOutput("FuelSim/LaunchedWhileEmpty", true);
@@ -425,13 +358,7 @@ joystick.rightTrigger(0.2).whileTrue(
         LAUNCH_HEIGHT);
   }
 
-  /**
-   * Launches one fuel with fixed velocity and angle, ignoring the Shooter and Hood entirely.
-   *
-   * <p>This exists so the fuel simulation can be exercised without depending on those subsystems
-   * being tuned. Use this to answer "does FuelSim work"; use {@link #launchFuel()} to answer "is the
-   * shooter tuned".
-   */
+  
   private void launchTestFuel() {
     if (!RobotBase.isSimulation() || !consumeFuel()) {
       return;
@@ -440,17 +367,7 @@ joystick.rightTrigger(0.2).whileTrue(
     fuelSim.launchFuel(TEST_LAUNCH_VELOCITY, TEST_HOOD_ANGLE, Degrees.zero(), LAUNCH_HEIGHT);
   }
 
-  /**
-   * Solves for a shot into our alliance's hub from wherever the robot currently is, and launches it.
-   *
-   * <p>Uses {@link HubShotSolver} for the hood angle and exit velocity, and points the (virtual)
-   * turret at the hub directly. Deliberately independent of the Turret, Hood, and Shooter
-   * subsystems: this demonstrates that FuelSim's scoring works, not that our hardware is tuned.
-   *
-   * <p>Because {@code launchFuel} adds the robot's field-relative velocity to the fuel, both the
-   * solver and the yaw calculation aim at where the hub will appear to be after the time of flight,
-   * so shots taken while moving still land.
-   */
+  
   private void aimAndLaunch() {
     if (!RobotBase.isSimulation()) {
       return;
@@ -458,10 +375,7 @@ joystick.rightTrigger(0.2).whileTrue(
 
     Pose2d robotPose = driveSub.getPose();
 
-    // Target the NEAREST hub rather than the alliance hub. In sim the DS alliance station and the
-    // spawn pose routinely disagree -- we start at (3, 3), the blue end, while the DS often reports
-    // Red -- which aimed every shot at the far hub. For match-realistic behaviour this should key
-    // off DriverStation.getAlliance() instead.
+    // shoots at the closest hub, lwk need to change ts to shoot at one hub
     Translation3d blueHub = Constants.FieldConstants.HUB_BLUE;
     Translation3d redHub = Constants.FieldConstants.HUB_RED;
     Translation3d hub =
@@ -481,13 +395,11 @@ joystick.rightTrigger(0.2).whileTrue(
         SHOT_SOLVER_ITERATIONS);
 
     if (shot == null) {
-      // No physical solution -- usually too close to the hub, or geometry the solver can't reach.
+      
       Logger.recordOutput("FuelSim/Shot/Valid", false);
       return;
     }
 
-    // Aim at where the hub effectively is once the fuel inherits our velocity. With the robot
-    // stationary this reduces to the hub itself.
     double distance = HubShotSolver.distanceToTargetM(robotPose, hub);
     double timeOfFlight =
         distance / (shot.velocityMps * Math.cos(Math.toRadians(shot.angleDeg)));
@@ -515,16 +427,7 @@ joystick.rightTrigger(0.2).whileTrue(
         LAUNCH_HEIGHT);
   }
 
-  /**
-   * Publishes the predicted flight path of a shot as an array of Translation3d.
-   *
-   * <p>Drag "FuelSim/Shot/Trajectory" onto a 3D Field tab in AdvantageScope and set the object type
-   * to Trajectory to draw it as a line. FuelSim runs with air resistance off, so the real flight is
-   * a pure parabola and this prediction matches it exactly until the fuel hits something.
-   *
-   * <p>Mirrors the velocity decomposition in FuelSim.launchFuel, including the robot's own velocity
-   * being added to the fuel.
-   */
+  
   private void logShotTrajectory(
       Pose2d robotPose,
       ChassisSpeeds fieldSpeeds,
@@ -562,8 +465,7 @@ joystick.rightTrigger(0.2).whileTrue(
 
         driveSimulation.setSimulationWorldPose(new Pose2d(3, 3, new Rotation2d()));
 
-        // ArenaEvergreen has no game pieces, and resetFieldForAuto logs an error if asked to place
-        // any. Fuel is FuelSim's job regardless, so this is only needed on the real 2026 arena.
+       
         if (!DRIVE_THROUGH_FIELD_OBSTACLES) {
             SimulatedArena.getInstance().resetFieldForAuto();
         }
