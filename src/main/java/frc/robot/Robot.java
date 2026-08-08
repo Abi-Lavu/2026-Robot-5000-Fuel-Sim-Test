@@ -143,9 +143,13 @@ public class Robot extends LoggedRobot {
     /** This function is called periodically whilst in simulation. */
 @Override
     public void simulationPeriodic() {
+        // Drives the maple-sim swerve drivetrain physics. Still required.
         SimulatedArena.getInstance().simulationPeriodic();
-        Logger.recordOutput("Simulation/FuelPoses", SimulatedArena.getInstance().getGamePiecesArrayByType("Fuel"));
 
+        // Fuel physics. FuelSim publishes fuel positions to NetworkTables itself, which is why the
+        // old "Simulation/FuelPoses" logging is gone -- it always returned an empty array, since
+        // no RebuiltFuelOnField was ever actually spawned.
+        robotContainer.fuelSim.updateSim();
     }
 }
     

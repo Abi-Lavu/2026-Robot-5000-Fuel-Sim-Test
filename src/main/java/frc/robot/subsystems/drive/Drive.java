@@ -311,6 +311,17 @@ public class Drive extends SubsystemBase implements Vision.VisionConsumer {
         return kinematics.toChassisSpeeds(getModuleStates());
     }
 
+    /**
+     * Returns the measured chassis speeds in field-relative coordinates.
+     *
+     * <p>{@link #getChassisSpeeds()} is robot-relative, since it comes straight from the kinematics. FuelSim needs
+     * field-relative speeds so fuel gets pushed in the direction the robot is actually travelling.
+     */
+    @AutoLogOutput(key = "SwerveChassisSpeeds/MeasuredField")
+    public ChassisSpeeds getFieldSpeeds() {
+        return ChassisSpeeds.fromRobotRelativeSpeeds(getChassisSpeeds(), getRotation());
+    }
+
     /** Returns the position of each module in radians. */
     public double[] getWheelRadiusCharacterizationPositions() {
         double[] values = new double[4];

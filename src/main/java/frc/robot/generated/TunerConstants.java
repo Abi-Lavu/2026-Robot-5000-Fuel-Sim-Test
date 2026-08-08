@@ -81,7 +81,10 @@ public class TunerConstants {
 
     private static final double kDriveGearRatio = 6.026785714285714;
     private static final double kSteerGearRatio = 26.09090909090909;
-    private static final Distance kWheelRadius = Inches.of(0.382);
+    // Was Inches.of(0.382) (~10mm), which maple-sim's BoundingCheck rejected as abnormal and
+    // which made the drivetrain crawl in sim. 2 in is the standard 4 in swerve wheel; confirm
+    // against the actual module before this goes on hardware.
+    private static final Distance kWheelRadius = Inches.of(2);
 
     private static final boolean kInvertLeftSide = false;
     private static final boolean kInvertRightSide = true;
