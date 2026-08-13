@@ -18,6 +18,7 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 
 import org.ironmaple.simulation.SimulatedArena;
+import frc.robot.util.FuelSim;
 import org.littletonrobotics.junction.LogFileUtil;
 import org.littletonrobotics.junction.LoggedRobot;
 import org.littletonrobotics.junction.Logger;
@@ -150,6 +151,9 @@ public class Robot extends LoggedRobot {
         // old "Simulation/FuelPoses" logging is gone -- it always returned an empty array, since
         // no RebuiltFuelOnField was ever actually spawned.
         robotContainer.fuelSim.updateSim();
+
+        Logger.recordOutput("FuelSim/Score/Blue", FuelSim.Hub.BLUE_HUB.getScore());
+        Logger.recordOutput("FuelSim/Score/Red", FuelSim.Hub.RED_HUB.getScore());
     }
 }
     

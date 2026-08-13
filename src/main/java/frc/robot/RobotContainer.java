@@ -118,6 +118,17 @@ Transform3d robotToRightCam = new Transform3d(
     private static final Angle TEST_HOOD_ANGLE = Degrees.of(55);
 
     
+    
+    private enum HubTarget {
+        
+        BLUE,
+        RED,
+        NEAREST
+    }
+
+    
+    private static final HubTarget AIM_TARGET = HubTarget.BLUE; // Change to BLUE/RED/NEAREST
+
     private static final double SHOT_CLEARANCE_ABOVE_FUNNEL_M = 0.30;
     private static final int SHOT_SOLVER_ITERATIONS = 3;
 
@@ -127,6 +138,12 @@ Transform3d robotToRightCam = new Transform3d(
 
     
     private static final int FUEL_CAPACITY = 5;
+
+
+    private static final boolean UNLIMITED_FUEL = true;
+
+    
+    private static final boolean SPAWN_STARTING_FUEL = false;
 
     private int fuelStored = 0;
     
@@ -301,15 +318,18 @@ joystick.rightTrigger(0.2).whileTrue(
         driveSub::getFieldSpeeds);
 
     
+   
     fuelSim.registerIntake(
-        ROBOT_LENGTH.div(2).minus(Inches.of(7)),
-        ROBOT_LENGTH.div(2),
+        ROBOT_LENGTH.div(2).minus(Inches.of(4)),
+        ROBOT_LENGTH.div(2).plus(Inches.of(8)),
         ROBOT_WIDTH.div(2).unaryMinus(),
         ROBOT_WIDTH.div(2),
         () -> intake.inputs.isAtIntakePosition && fuelStored < FUEL_CAPACITY,
         this::onFuelIntaked);
 
-    fuelSim.spawnStartingFuel();
+    if (SPAWN_STARTING_FUEL) {
+      fuelSim.spawnStartingFuel();
+    }
     fuelSim.start();
 
     Logger.recordOutput("FuelSim/FuelStored", fuelStored);
@@ -317,7 +337,9 @@ joystick.rightTrigger(0.2).whileTrue(
     SmartDashboard.putData(
         Commands.runOnce(() -> {
               fuelSim.clearFuel();
-              fuelSim.spawnStartingFuel();
+              if (SPAWN_STARTING_FUEL) {
+                fuelSim.spawnStartingFuel();
+              }
               FuelSim.Hub.BLUE_HUB.resetScore();
               FuelSim.Hub.RED_HUB.resetScore();
               fuelStored = 0;
@@ -335,6 +357,11 @@ joystick.rightTrigger(0.2).whileTrue(
 
   
   private boolean consumeFuel() {
+    if (UNLIMITED_FUEL) {
+      Logger.recordOutput("FuelSim/LaunchedWhileEmpty", false);
+      return true;
+    }
+
     if (fuelStored <= 0) {
       Logger.recordOutput("FuelSim/LaunchedWhileEmpty", true);
       return false;
@@ -378,11 +405,21 @@ joystick.rightTrigger(0.2).whileTrue(
     // shoots at the closest hub, lwk need to change ts to shoot at one hub
     Translation3d blueHub = Constants.FieldConstants.HUB_BLUE;
     Translation3d redHub = Constants.FieldConstants.HUB_RED;
-    Translation3d hub =
-        HubShotSolver.distanceToTargetM(robotPose, blueHub)
+    Translation3d hub;
+    switch (AIM_TARGET) {
+      case BLUE:
+        hub = blueHub;
+        break;
+      case RED:
+        hub = redHub;
+        break;
+      default:
+        hub = HubShotSolver.distanceToTargetM(robotPose, blueHub)
                 <= HubShotSolver.distanceToTargetM(robotPose, redHub)
             ? blueHub
             : redHub;
+        break;
+    }
 
     ChassisSpeeds fieldSpeeds = driveSub.getFieldSpeeds();
 
@@ -471,7 +508,9 @@ joystick.rightTrigger(0.2).whileTrue(
         }
 
         fuelSim.clearFuel();
-        fuelSim.spawnStartingFuel();
+        if (SPAWN_STARTING_FUEL) {
+            fuelSim.spawnStartingFuel();
+        }
         fuelStored = 0;
     }
 
